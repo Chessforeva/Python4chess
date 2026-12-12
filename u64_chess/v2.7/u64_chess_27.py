@@ -1,6 +1,6 @@
 # ---------------------------------------------
 #
-#   PYTHON 2.7 version
+#   PYTHON 2.7 version (AI regenerated, tested)
 #
 #   u64_chess python script by Chessforeva, mar.2022
 #
@@ -10,6 +10,20 @@
 #   Does not count moves nor keeps notation history.
 #
 #  Tested on pypy-2.0 JIT
+#
+#   Bugfix notes (u64_chess.py with 3 fixes, same as u64_chess1.h):
+#
+#   1. addMove: a quiet move onto the en-passant square (e.g. a knight to d6
+#      after d7-d5) was flagged as a capture. Only a pawn landing there is
+#      an en-passant capture now (and it records the captured pawn type).
+#   2. addMove, addCastleMove: OCC was stale after en-passant (captured pawn
+#      stayed in it) and after castling (old king/rook squares). This allowed
+#      illegal en-passant captures that expose the own king along a rank,
+#      and could miss the check+ flag after castling. perft is exact now.
+#   3. SetByFEN: the en-passant square was lost when the FEN ends right after
+#      it (no move counters), e.g. "... b KQkq e3". Fixed.
+#      (The C version also read past the end of a shortened FEN.)
+#
 # ---------------------------------------------
 #
 
@@ -655,15 +669,18 @@ if True:
 
             if(C.ToMove):               # black
                 C.sqA = trail0(C.B[BK]);
-                if(C.EWOCC & to):
+                if(C.WOCC & to):            # real capture only (not the empty en-passant square)
                     fC = 1;
                     for x in range(0,5):
                         if(C.B[x] & to):
                             tc = x;
                             C.B[x] &= nt;
-                if((to==C.ENPSQ) and (C.ty==BP)):
+                if((to==C.ENPSQ) and (C.ty==BP)):   # en-passant capture by pawn
                     C.B[WP] &= long( ~(C.ENPSQ<<8) );
+                    C.OCC &= long( ~(C.ENPSQ<<8) );  # captured pawn leaves the board
+                    fC = 1;
                     fE = 16;
+                    tc = WP;
 
                 # is black king ok?
                 if(not sqAttackedByWhites()):
@@ -735,15 +752,18 @@ if True:
             else:                       # white
             
                 C.sqA = trail0(C.B[WK]);
-                if(C.EBOCC & to):
+                if(C.BOCC & to):            # real capture only (not the empty en-passant square)
                     fC = 1;
                     for x in range(6,11):
                         if(C.B[x] & to):
                             tc = x;
                             C.B[x] &= nt;
-                if((to==C.ENPSQ) and (C.ty==WP)):
-                    C.B[WP] &= long( ~(C.ENPSQ>>8) );
+                if((to==C.ENPSQ) and (C.ty==WP)):   # en-passant capture by pawn
+                    C.B[BP] &= long( ~(C.ENPSQ>>8) );
+                    C.OCC &= long( ~(C.ENPSQ>>8) );  # captured pawn leaves the board
+                    fC = 1;
                     fE = 16;
+                    tc = BP;
                     
                 # is white king ok?
                 if(not sqAttackedByBlacks()):
@@ -825,6 +845,7 @@ if True:
 
     def addCastleMove( L ):
 
+        sOCC = C.OCC;           # save, restored below
         if(C.ToMove):
             r = C.B[BR];
             k = C.B[BK];
@@ -848,6 +869,8 @@ if True:
                 C.B[WR] ^= 1L;
                 C.B[WR] |= 8L;
 
+        # king and rook on new squares
+        C.OCC = C.B[0]|C.B[1]|C.B[2]|C.B[3]|C.B[4]|C.B[5]|C.B[6]|C.B[7]|C.B[8]|C.B[9]|C.B[10]|C.B[11];
         p = 1 + (L[0]<<2);  
         L[ p ] = C.ty;
         L[ p+1 ] = C.sq;
@@ -865,6 +888,7 @@ if True:
         else:
             C.B[WK] = k;
             C.B[WR] = r;
+        C.OCC = sOCC;
 
         return;
             
@@ -1282,6 +1306,8 @@ if True:
                     if( c.isalpha() ):
                         enSq += ((ord(c)-97)&7);
                         
+        if(w==3 and enSq):          # FEN ends right after the en-passant square
+            C.ENPSQ = (1L<<enSq);
         C.uCnt = 0;
         return;
 
@@ -1443,5 +1469,3 @@ if True:
     #Sample2();    
     
     # end of program
-
-
