@@ -1,4 +1,11 @@
-﻿# Chess library for python
+﻿# Corrected version, December 2026. Issues solved (same as the Lua version, plus Python-specific):
+#  1. c0_moveto: castling flags (king/rook moved) were updated only for non-capturing moves.
+#  2. c0_to_Crafty_standard: castling (O-O, O-O-O) never got "+" or "#"; same for Fischer 0-0 / 0-0-0.
+#  3. c0_get_FEN: move number was printed as 1.0 / 2.0; castling field is now in standard KQkq order.
+#  4. c0_put_to_PGN: games starting with black to move could not be written (now handled as in the Lua version).
+#  5. c0_Opening: a moves list containing castling markers "[0]" matched nothing; markers are now stripped.
+
+# Chess library for python
 # just chess logic scripts, no visual representation
 # Board in variables, moves, FEN & PGN functions
 # no clock, no chess engine
@@ -398,84 +405,83 @@ if True:
 			if(not c0_bRRockmoved and c0_convE2(c0_vert2,c0_horiz2)=="h8"): c0_bRRockmoved=True
 
 
-		else:
 
-			if(c0_figure=="R"):
+		if(c0_figure=="R"):
 
-				if(c0_color=="w"):
+			if(c0_color=="w"):
 
-					if(c0_convE2(c0_vert,c0_horiz)=="a1"): c0_wLRockmoved=True
-					if(c0_convE2(c0_vert,c0_horiz)=="h1"): c0_wRRockmoved=True
+				if(c0_convE2(c0_vert,c0_horiz)=="a1"): c0_wLRockmoved=True
+				if(c0_convE2(c0_vert,c0_horiz)=="h1"): c0_wRRockmoved=True
 
-				else:
+			else:
 
-					if(c0_convE2(c0_vert,c0_horiz)=="a8"): c0_bLRockmoved=True
-					if(c0_convE2(c0_vert,c0_horiz)=="h8"): c0_bRRockmoved=True
-
+				if(c0_convE2(c0_vert,c0_horiz)=="a8"): c0_bLRockmoved=True
+				if(c0_convE2(c0_vert,c0_horiz)=="h8"): c0_bRRockmoved=True
 
 
 
-			if(c0_figure=="K"):
 
-				if(not c0_wKingmoved and c0_color=="w"):
+		if(c0_figure=="K"):
 
-					if(c0_convE2(c0_vert,c0_horiz)=="e1" and c0_convE2(c0_vert2,c0_horiz2)=="g1"):	# 0-0
+			if(not c0_wKingmoved and c0_color=="w"):
 
-						if(c0_draw):
+				if(c0_convE2(c0_vert,c0_horiz)=="e1" and c0_convE2(c0_vert2,c0_horiz2)=="g1"):	# 0-0
 
-							save_c0_position=c0_position
-							c0_just_move_piece("h1","f1")
-							c0_position=save_c0_position
+					if(c0_draw):
 
-						c0_position = c0_position.replace( "h1", "f1" )
-								# Rf1
-						c0_w00 = True
-						c0_become="0"
+						save_c0_position=c0_position
+						c0_just_move_piece("h1","f1")
+						c0_position=save_c0_position
 
-					if(c0_convE2(c0_vert,c0_horiz)=="e1" and c0_convE2(c0_vert2,c0_horiz2)=="c1"):	# 0-0-0
+					c0_position = c0_position.replace( "h1", "f1" )
+							# Rf1
+					c0_w00 = True
+					c0_become="0"
 
-						if(c0_draw):
+				if(c0_convE2(c0_vert,c0_horiz)=="e1" and c0_convE2(c0_vert2,c0_horiz2)=="c1"):	# 0-0-0
 
-							save_c0_position=c0_position
-							c0_just_move_piece("a1","d1")
-							c0_position=save_c0_position
+					if(c0_draw):
 
-						c0_position = c0_position.replace( "a1", "d1" )
-								# Rd1
-						c0_w00 = True
-						c0_become="0"
+						save_c0_position=c0_position
+						c0_just_move_piece("a1","d1")
+						c0_position=save_c0_position
 
-					c0_wKingmoved=True
+					c0_position = c0_position.replace( "a1", "d1" )
+							# Rd1
+					c0_w00 = True
+					c0_become="0"
 
-				if(not c0_bKingmoved and c0_color=="b"):
+				c0_wKingmoved=True
 
-					if(c0_convE2(c0_vert,c0_horiz)=="e8" and c0_convE2(c0_vert2,c0_horiz2)=="g8"):	# 0-0
+			if(not c0_bKingmoved and c0_color=="b"):
 
-						if(c0_draw):
+				if(c0_convE2(c0_vert,c0_horiz)=="e8" and c0_convE2(c0_vert2,c0_horiz2)=="g8"):	# 0-0
 
-							save_c0_position=c0_position
-							c0_just_move_piece("h8","f8")
-							c0_position=save_c0_position
+					if(c0_draw):
 
-						c0_position = c0_position.replace( "h8", "f8" )
-								# Rf8
-						c0_b00 = True
-						c0_become="0"
+						save_c0_position=c0_position
+						c0_just_move_piece("h8","f8")
+						c0_position=save_c0_position
 
-					if(c0_convE2(c0_vert,c0_horiz)=="e8" and c0_convE2(c0_vert2,c0_horiz2)=="c8"):	# 0-0-0
+					c0_position = c0_position.replace( "h8", "f8" )
+							# Rf8
+					c0_b00 = True
+					c0_become="0"
 
-						if(c0_draw):
+				if(c0_convE2(c0_vert,c0_horiz)=="e8" and c0_convE2(c0_vert2,c0_horiz2)=="c8"):	# 0-0-0
 
-							save_c0_position=c0_position
-							c0_just_move_piece("a8","d8")
-							c0_position=save_c0_position
+					if(c0_draw):
 
-						c0_position = c0_position.replace( "a8", "d8" )
-								# Rd8
-						c0_b00 = True
-						c0_become="0"
+						save_c0_position=c0_position
+						c0_just_move_piece("a8","d8")
+						c0_position=save_c0_position
 
-					c0_bKingmoved=True
+					c0_position = c0_position.replace( "a8", "d8" )
+							# Rd8
+					c0_b00 = True
+					c0_become="0"
+
+				c0_bKingmoved=True
 
 
 
@@ -1835,10 +1841,10 @@ if True:
 		if(  (c0_w00 or c0_wKingmoved or (c0_wLRockmoved and c0_wRRockmoved)) and (c0_b00 or c0_bKingmoved or (c0_bLRockmoved and c0_bRRockmoved)) ): c0_fs1+="- "
 		else:
 
-			if( not (c0_w00 or c0_wKingmoved) and not c0_wLRockmoved ): c0_fs1+="Q"
 			if( not (c0_w00 or c0_wKingmoved) and not c0_wRRockmoved ): c0_fs1+="K"
-			if( not (c0_b00 or c0_bKingmoved) and not c0_bLRockmoved ): c0_fs1+="q"
+			if( not (c0_w00 or c0_wKingmoved) and not c0_wLRockmoved ): c0_fs1+="Q"
 			if( not (c0_b00 or c0_bKingmoved) and not c0_bRRockmoved ): c0_fs1+="k"
+			if( not (c0_b00 or c0_bKingmoved) and not c0_bLRockmoved ): c0_fs1+="q"
 			c0_fs1+=" "
 
 
@@ -1876,7 +1882,7 @@ if True:
 		if(c0_mcount7 % 1 >0):
 		         c0_mcount7-=0.5
 
-		c0_fs1+=ToString(c0_mcount7) + " "
+		c0_fs1+=ToString(int(c0_mcount7)) + " "
 
 
 		return c0_fs1
@@ -2111,6 +2117,9 @@ if True:
 
 		c07_gaj=0
 		c07_col="b"
+		if( c0_sidemoves<0 ):
+			c07_col="w"
+			c07_gaj+=1
 		c0_i7=0
 
 		while( c0_i7< len(c0_moves_str) ):
@@ -2132,6 +2141,7 @@ if True:
 			c0_move9=c0_to_Crafty_standard( c0_move8, c07_col )
 			if( len(c0_move9)>0 ):
 
+				if( c07_col=="b" and c0_i7<8 ): c0_PGN_ret+=ToString(c07_gaj) + "... "
 				if( c07_col=="w" ): c0_PGN_ret+=ToString(c07_gaj) + ". "
 				c0_PGN_ret+=c0_move9 + " "
 
@@ -2179,6 +2189,11 @@ if True:
 
 			c0_fischer_cstl_move(c0_move,False)
 			c0_sidemoves=-c0_sidemoves
+			c0_colorF="w"
+			if(c0_color47=="w"): c0_colorF="b"
+			if( c0_is_check_to_king( c0_colorF ) ):
+				if( c0_is_mate_to_king( c0_colorF, True ) ): c0_ret9+= "#"
+				else: c0_ret9+= "+"
 			return c0_ret9
 
 
@@ -2269,14 +2284,11 @@ if True:
 
 									c0_ret9 +=substr(c0_move,2,2)
 									if( len(c0_become_from_engine)>0 ): c0_ret9+= "=" + c0_become_from_engine
-				
-									c0_color479="w"
-									if(c0_color47=="w"): c0_color479="b"
-										
-									if( c0_is_check_to_king( c0_color479 ) ):
-										if( c0_is_mate_to_king( c0_color479, True ) ): c0_ret9+= "#"
-										else:
-											c0_ret9+= "+"
+					c0_color479="w"
+					if(c0_color47=="w"): c0_color479="b"
+					if( c0_is_check_to_king( c0_color479 ) ):
+						if( c0_is_mate_to_king( c0_color479, True ) ): c0_ret9+= "#"
+						else: c0_ret9+= "+"
 
 
 
@@ -2753,6 +2765,8 @@ if True:
 
 		global c0_opn
 		
+		c0_fmoves=c0_fmoves.replace("[0]","")
+
 		c0_retdata=""
 
 		c0_mvs=""
