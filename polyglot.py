@@ -242,6 +242,7 @@ def readBinFile(filename):
 
   global binBase;
 
+  binBase.clear();   # forget a previously loaded book
   k = 0;
   fh = open(filename, "rb");
   key_pre = 0;
@@ -334,29 +335,19 @@ def lookupByKey(k):
 
   global binBase;
 
-  n = len(binBase);
-  i = 0;
+  # binary search for the first element with this key
+  lo = 0;
+  hi = len(binBase);
 
-  while (i<=n):
-    i2 = i;
+  while lo<hi:
+    mid = (lo+hi)>>1;
+    if binBase[mid].key < k:
+      lo = mid+1;
+    else:
+      hi = mid;
 
-    if(k>binBase[i].key):
-      p = (n-i)>>1;
-      j = i+p+1;
-      while( p>=0 and (j>=n or (k<binBase[j].key ))):
-        p = (p>>1);
-        j = i+p+1;
-
-      i = j;
-
-    while( i>0 and (k==binBase[i-1].key ) ):
-      i = i - 1;
-
-    if(k == binBase[i].key):
-      return i;
-
-    if(i<=i2):
-      i = i2+1;
+  if lo<len(binBase) and binBase[lo].key==k:
+    return lo;
 
   return -1;
 
@@ -364,18 +355,25 @@ def lookupByKey(k):
 #returns uci move after lookup
 def getMove(i):
   global binBase;
-  f4 = (binBase[i].move>>6) & 0x77;
+  f4 = (binBase[i].move>>6) & 0x3F;
   fv = ( f4>>3 ) & 0x7;
   fh = f4 & 0x7;
-  to = binBase[i].move & 0x77;
+  to = binBase[i].move & 0x3F;
   tv = ( to>>3 ) & 0x7;
   th = to & 0x7;
   p = ( binBase[i].move>>12 ) & 0x7;
   uci = fromCharCode(97+fh)+fromCharCode(49+fv)+fromCharCode(97+th)+fromCharCode(49+tv);
-  if(p>1):
-    uci = uci + substr("nbrq", p,p);
+  if(p>0):
+    uci = uci + substr("nbrq", p-1,1);
 
 # for castling moves polyglot base holds e1h1(e1g1), e1a1(e1c1), e8h8(e8g8), e8a8(e8c8)
+  # convert only if the king is really there, a rook or queen can move e1-h1 too
+  castling = { "e1h1":("wKe1","e1g1"), "e1a1":("wKe1","e1c1"),
+               "e8h8":("bKe8","e8g8"), "e8a8":("bKe8","e8c8") };
+  if uci in castling:
+    king, conv = castling[uci];
+    if IndexOf(c0_chess.c0_position, king)>=0:
+      uci = conv;
 
   return uci;
 
@@ -406,11 +404,11 @@ def sample_getAllbyPos(moveslist):
   while(j>=0):
     move = getMove(j);
     weight = getWeight(j);
-    weight = int((10 * weight) / TW)-1;
+    weight = int((10 * weight) / max(TW,1))-1;
     if weight<0:
       weight=0;
     print( "Move:" + move + " weight:" + str(weight) );
-    s = s + substr(move,0,4) + " (" + fromCharCode(48+weight) + ") ";
+    s = s + move + " (" + fromCharCode(48+weight) + ") ";
     j=j+1;
     if j>=len(binBase) or not (key==binBase[j].key):
       j=-1;
@@ -432,24 +430,8 @@ def Move2numb(mv):
 #prepares bytes for writing from given value
 def toBinNumb(value,L):
 
-  a=[];
-  b=1;
-  i=1;
-  while( i<L ):
-    b = b<<8;
-    i=i+1;
-  i=0;
-  v=value;
-  while( i<L ):
-    d=int(v/b);
-    if(d>0):
-      v=v-(d*b);
-    a.append(d);
-    b = b>>8;
-    i=i+1;
-  if(v>0):
-    print("toBinNumb error");
-  return a;
+  # exact integer bytes, high byte first (float division lost precision)
+  return list(value.to_bytes(L, "big"));
 
 
 # writes a polyglot file

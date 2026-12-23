@@ -3020,6 +3020,7 @@ if True:
 		
 		
 #Call for samples demonstration function...
-c0_SAMPLES();
+if __name__ == "__main__":
+	c0_SAMPLES();
 
 
